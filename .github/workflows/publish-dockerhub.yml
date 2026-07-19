@@ -1,0 +1,69 @@
+name: Publish to Docker Hub (excarplex fork)
+
+# sistemabritto/postiz-app is a maintenance fork of gitroomhq/postiz-app
+# carrying one fix ahead of upstream: the LinkedIn "prompt=none" personal-
+# connect bug (upstream gitroomhq/postiz-app#1582 / #1580 — see
+# fix/linkedin-personal-connect-prompt-none). This workflow builds that fix
+# and publishes it to Docker Hub so the sistemabritto Postiz deployment can
+# run it, without waiting on upstream's contributor-application/CLA gate.
+#
+# Mirrors the upstream .github/workflows/build-containers.yml build
+# (Dockerfile.dev), but single-arch (amd64 — matches the target VPS) and
+# triggered on push to main / manual dispatch instead of on tag push.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Dockerfile.dev"
+      - "libraries/**"
+      - "apps/**"
+      - ".github/workflows/publish-dockerhub.yml"
+  workflow_dispatch:
+
+env:
+  IMAGE: excarplex/postiz-app
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Extract metadata (tags, labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: docker.io/${{ env.IMAGE }}
+          flavor: |
+            latest=true
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=raw,value=linkedin-fix
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: Dockerfile.dev
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            NEXT_PUBLIC_VERSION=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
