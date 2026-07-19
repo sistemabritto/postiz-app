@@ -304,9 +304,6 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     const { tokens } = await client.getToken(params.code);
     client.setCredentials(tokens);
     const { scopes } = await client.getTokenInfo(tokens.access_token!);
-    console.log('[DEBUG-YOUTUBE-SCOPES] required:', JSON.stringify(this.scopes));
-    console.log('[DEBUG-YOUTUBE-SCOPES] granted:', JSON.stringify(scopes));
-    console.log('[DEBUG-YOUTUBE-SCOPES] missing:', JSON.stringify(this.scopes.filter((s) => !scopes.includes(s))));
     this.checkScopes(this.scopes, scopes);
 
     const user = oauth2(client);
