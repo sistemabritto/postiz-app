@@ -301,9 +301,25 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     refresh?: string;
   }) {
     const { client, oauth2 } = clientAndYoutube();
-    const { tokens } = await client.getToken(params.code);
+    let tokens: any;
+    try {
+      const tokenResp = await client.getToken(params.code);
+      tokens = tokenResp.tokens;
+    } catch (err: any) {
+      console.log('[DEBUG-YOUTUBE-SCOPES] getToken FAILED:', err?.message);
+      console.log('[DEBUG-YOUTUBE-SCOPES] getToken FAILED response data:', JSON.stringify(err?.response?.data || err?.errors || err));
+      throw err;
+    }
     client.setCredentials(tokens);
-    const { scopes } = await client.getTokenInfo(tokens.access_token!);
+    let scopes: any;
+    try {
+      const info = await client.getTokenInfo(tokens.access_token!);
+      scopes = info.scopes;
+    } catch (err: any) {
+      console.log('[DEBUG-YOUTUBE-SCOPES] getTokenInfo FAILED:', err?.message);
+      console.log('[DEBUG-YOUTUBE-SCOPES] getTokenInfo FAILED response data:', JSON.stringify(err?.response?.data || err?.errors || err));
+      throw err;
+    }
     console.log('[DEBUG-YOUTUBE-SCOPES] required:', JSON.stringify(this.scopes));
     console.log('[DEBUG-YOUTUBE-SCOPES] granted:', JSON.stringify(scopes));
     console.log('[DEBUG-YOUTUBE-SCOPES] missing:', JSON.stringify(this.scopes.filter((s) => !scopes.includes(s))));
